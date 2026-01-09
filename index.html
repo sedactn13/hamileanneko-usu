@@ -1,0 +1,1049 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>Hamile Anne Koşusu - Cyberpunk</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+        }
+        
+        body {
+            font-family: 'Courier New', monospace;
+            overflow: hidden;
+            background: #000;
+            touch-action: none;
+        }
+        
+        #gameCanvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+            position: fixed;
+            top: 0;
+            left: 0;
+        }
+        
+        #ui {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 10;
+        }
+        
+        #score {
+            position: absolute;
+            top: 20px;
+            left: 20px;
+            font-size: 24px;
+            font-weight: bold;
+            color: #0ff;
+            text-shadow: 0 0 10px #0ff, 0 0 20px #0ff;
+            background: rgba(0,0,0,0.8);
+            padding: 10px 20px;
+            border-radius: 5px;
+            border: 2px solid #0ff;
+            box-shadow: 0 0 20px #0ff;
+        }
+        
+        #lives {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            font-size: 32px;
+            background: rgba(0,0,0,0.8);
+            padding: 10px 20px;
+            border-radius: 5px;
+            border: 2px solid #f0f;
+            box-shadow: 0 0 20px #f0f;
+        }
+        
+        #menu, #gameOver {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            background: linear-gradient(135deg, rgba(0,0,0,0.95), rgba(20,0,40,0.95));
+            pointer-events: auto;
+        }
+        
+        #menu h1, #gameOver h1 {
+            font-size: 48px;
+            background: linear-gradient(45deg, #0ff, #f0f, #ff0);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            margin-bottom: 20px;
+            animation: glow 2s ease-in-out infinite;
+        }
+        
+        @keyframes glow {
+            0%, 100% { filter: brightness(1); }
+            50% { filter: brightness(1.5); }
+        }
+        
+        #menu p {
+            font-size: 16px;
+            color: #0ff;
+            margin-bottom: 30px;
+            text-align: center;
+            padding: 0 20px;
+            line-height: 1.8;
+            max-width: 600px;
+            text-shadow: 0 0 5px #0ff;
+        }
+        
+        #nicknameInput {
+            font-family: 'Courier New', monospace;
+            font-size: 24px;
+            padding: 15px 25px;
+            border: 3px solid #0ff;
+            border-radius: 5px;
+            margin-bottom: 20px;
+            text-align: center;
+            outline: none;
+            width: 80%;
+            max-width: 300px;
+            background: rgba(0,0,0,0.8);
+            color: #0ff;
+            box-shadow: 0 0 20px #0ff;
+        }
+        
+        .btn {
+            font-family: 'Courier New', monospace;
+            font-size: 24px;
+            padding: 15px 40px;
+            background: linear-gradient(135deg, #0ff, #f0f);
+            color: #000;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            box-shadow: 0 0 30px rgba(0,255,255,0.5);
+            transition: all 0.3s;
+            margin: 10px;
+            pointer-events: auto;
+            font-weight: bold;
+            text-transform: uppercase;
+        }
+        
+        .btn:hover {
+            transform: scale(1.05);
+            box-shadow: 0 0 50px rgba(0,255,255,0.8);
+        }
+        
+        .btn:active {
+            transform: scale(0.95);
+        }
+        
+        #quizOverlay, #jokerOverlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.9);
+            display: none;
+            justify-content: center;
+            align-items: center;
+            pointer-events: auto;
+        }
+        
+        #quizCard, #jokerCard {
+            background: linear-gradient(135deg, rgba(0,20,40,0.95), rgba(20,0,40,0.95));
+            padding: 30px;
+            border-radius: 10px;
+            max-width: 500px;
+            width: 90%;
+            box-shadow: 0 0 50px #0ff;
+            border: 2px solid #0ff;
+        }
+        
+        #quizCard h2, #jokerCard h2 {
+            background: linear-gradient(45deg, #0ff, #f0f);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            margin-bottom: 20px;
+            font-size: 28px;
+        }
+        
+        #quizCard p, #jokerCard p {
+            font-size: 20px;
+            margin-bottom: 30px;
+            color: #0ff;
+            line-height: 1.5;
+            text-shadow: 0 0 5px #0ff;
+        }
+        
+        .quiz-buttons, .joker-buttons {
+            display: flex;
+            gap: 15px;
+            justify-content: center;
+        }
+        
+        .joker-buttons {
+            flex-direction: column;
+        }
+        
+        .quiz-btn {
+            flex: 1;
+            font-family: 'Courier New', monospace;
+            font-size: 22px;
+            padding: 15px;
+            border: 2px solid;
+            border-radius: 5px;
+            cursor: pointer;
+            transition: all 0.3s;
+            font-weight: bold;
+            text-transform: uppercase;
+        }
+        
+        .quiz-btn.true {
+            background: rgba(0,255,0,0.2);
+            color: #0f0;
+            border-color: #0f0;
+            box-shadow: 0 0 20px #0f0;
+        }
+        
+        .quiz-btn.false {
+            background: rgba(255,0,255,0.2);
+            color: #f0f;
+            border-color: #f0f;
+            box-shadow: 0 0 20px #f0f;
+        }
+        
+        .quiz-btn:hover {
+            transform: scale(1.05);
+        }
+        
+        #feedback {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: linear-gradient(135deg, rgba(0,20,40,0.95), rgba(20,0,40,0.95));
+            padding: 30px;
+            border-radius: 10px;
+            display: none;
+            text-align: center;
+            box-shadow: 0 0 50px #0ff;
+            border: 2px solid #0ff;
+            max-width: 400px;
+            width: 90%;
+            pointer-events: auto;
+        }
+        
+        #feedback h3 {
+            font-size: 28px;
+            margin-bottom: 15px;
+        }
+        
+        #feedback p {
+            font-size: 18px;
+            margin-bottom: 20px;
+            color: #0ff;
+            text-shadow: 0 0 5px #0ff;
+        }
+        
+        #leaderboard {
+            background: linear-gradient(135deg, rgba(0,20,40,0.95), rgba(20,0,40,0.95));
+            padding: 20px;
+            border-radius: 10px;
+            border: 2px solid #0ff;
+            box-shadow: 0 0 30px #0ff;
+            max-width: 400px;
+            width: 90%;
+            max-height: 400px;
+            overflow-y: auto;
+            margin-top: 20px;
+        }
+        
+        #leaderboard h3 {
+            background: linear-gradient(45deg, #0ff, #f0f);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            margin-bottom: 15px;
+        }
+        
+        .leaderboard-item {
+            display: flex;
+            justify-content: space-between;
+            padding: 10px;
+            border-bottom: 1px solid rgba(0,255,255,0.3);
+            font-size: 16px;
+            border-radius: 5px;
+            margin-bottom: 5px;
+            color: #0ff;
+        }
+        
+        #controls {
+            position: absolute;
+            bottom: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            color: #0ff;
+            font-size: 14px;
+            text-align: center;
+            text-shadow: 0 0 10px #0ff;
+            background: rgba(0,0,0,0.8);
+            padding: 10px 20px;
+            border-radius: 5px;
+            border: 1px solid #0ff;
+        }
+        
+        #audioToggle {
+            position: absolute;
+            top: 80px;
+            right: 20px;
+            font-size: 32px;
+            cursor: pointer;
+            pointer-events: auto;
+            background: rgba(0,0,0,0.8);
+            padding: 10px;
+            border-radius: 5px;
+            border: 2px solid #0ff;
+            box-shadow: 0 0 20px #0ff;
+        }
+        
+        @media (max-width: 600px) {
+            #menu h1 { font-size: 32px; }
+        }
+    </style>
+</head>
+<body>
+    <canvas id="gameCanvas"></canvas>
+    
+    <div id="ui">
+        <div id="score">SKOR: 0 | 0m</div>
+        <div id="lives">❤️❤️❤️</div>
+        <div id="audioToggle">🔊</div>
+        
+        <div id="menu">
+            <h1>🤰 HAMILE ANNE KOŞUSU</h1>
+            <p style="font-size: 18px; line-height: 1.6;">
+                <strong>CYBERPUNK 2084</strong><br>
+                Neon şehirde doğa yürüyüşü! 💕<br><br>
+                🏃‍♀️ Holografik engellerden kaç<br>
+                📚 Gebelik bilgilerini hackle<br>
+                ❤️ 3 can sistemli matrix<br>
+                🏆 Dijital liderlik tablosu<br><br>
+                <em>Bebeğin de cyborg olacak! 🤖</em>
+            </p>
+            <input type="text" id="nicknameInput" placeholder="RUMUZ GİR" maxlength="15">
+            <button class="btn" id="startBtn">▶ BAŞLAT</button>
+            <div id="controls">
+                🖱️ PC: ← → (şerit), SPACE (zıpla)<br>
+                📱 Mobil: Sağa/sola kaydır, Yukarı (zıpla)
+            </div>
+        </div>
+        
+        <div id="gameOver" style="display: none;">
+            <h1>GAME OVER</h1>
+            <p id="finalScore" style="color: #0ff; font-size: 24px;"></p>
+            <div id="leaderboard">
+                <h3>🏆 LIDERLIK TABLOSU</h3>
+                <div id="leaderboardList"></div>
+            </div>
+            <button class="btn" id="restartBtn">↻ TEKRAR</button>
+        </div>
+        
+        <div id="quizOverlay">
+            <div id="quizCard">
+                <h2 id="quizTitle">BILGI SORUSU</h2>
+                <p id="quizQuestion"></p>
+                <div class="quiz-buttons">
+                    <button class="quiz-btn true" id="trueBtn">✅ DOĞRU</button>
+                    <button class="quiz-btn false" id="falseBtn">❌ YANLIŞ</button>
+                </div>
+            </div>
+        </div>
+        
+        <div id="feedback">
+            <h3 id="feedbackTitle"></h3>
+            <p id="feedbackText"></p>
+            <button class="btn" id="continueBtn">DEVAM</button>
+        </div>
+        
+        <div id="jokerOverlay">
+            <div id="jokerCard">
+                <h2>⚡ CANLAR BİTTİ!</h2>
+                <p id="jokerMessage"></p>
+                <div class="joker-buttons">
+                    <button class="btn" id="tryJokerBtn">🎯 JOKER</button>
+                    <button class="btn" id="endGameBtn" style="background: linear-gradient(135deg, #f00, #600);">❌ BİTİR</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script>
+        const quizQuestions = [
+            { q: "Gebelikte düzenli yürüyüş yapmak bebeğe zarar vermez.", a: true, ex: "Gebelikte düzenli egzersiz hem anne hem bebek için faydalıdır!" },
+            { q: "Bel ağrısı her zaman gerçek doğum ağrısı değildir.", a: true, ex: "Yalancı kasılmalar (Braxton Hicks) bel ağrısı yapabilir ama gerçek doğum ağrısı değildir." },
+            { q: "Doğum sancıları düzenli aralıklarla gelir ve giderek sıklaşır.", a: true, ex: "Gerçek doğum sancıları düzenli, giderek sıklaşan ve şiddetlenen ağrılardır." },
+            { q: "Her bel ağrısı doğumun başladığı anlamına gelir.", a: false, ex: "Bel ağrısı birçok nedenden olabilir. Doğum ağrısı düzenli ve artarak devam eder." },
+            { q: "Bebeğin ilk altı ay sadece anne sütüyle beslenmesi yeterlidir.", a: true, ex: "DSÖ, ilk 6 ay sadece anne sütü önerir." },
+            { q: "Gebelikte her türlü peynir yenebilir.", a: false, ex: "Pastörize olmayan peynirler enfeksiyon riski taşır." },
+            { q: "Emziren anne bol su içmelidir.", a: true, ex: "Süt üretimi için anne günde en az 2-3 litre su içmelidir." },
+            { q: "Gebelik testi sabah idrarıyla yapılırsa daha doğru sonuç verir.", a: true, ex: "Sabah idrarında HCG hormonu daha yoğundur." }
+        ];
+
+        let scene, camera, renderer;
+        let player, ground, obstacles = [], buildings = [];
+        let gameState = 'menu';
+        let score = 0, distance = 0, speed = 0.15;
+        let currentLane = 0;
+        let isJumping = false, jumpVelocity = 0;
+        let touchStartX = 0, touchStartY = 0;
+        let lastQuizDistance = 0;
+        let currentQuiz = null, isJokerQuestion = false;
+        let nickname = '';
+        let obstacleSpawnRate = 40;
+        let correctStreak = 0;
+        let lives = 3;
+        let usedJoker = false;
+        let recentObstacleLanes = [];
+        let lights = [];
+        let audioContext, audioEnabled = true;
+        
+        function initAudio() {
+            audioContext = new (window.AudioContext || window.webkitAudioContext)();
+            startBackgroundMusic();
+        }
+        
+        function startBackgroundMusic() {
+            if (!audioContext || !audioEnabled) return;
+            
+            const notes = [261.63, 293.66, 329.63, 392.00];
+            let time = audioContext.currentTime;
+            
+            function playNote() {
+                if (!audioEnabled) return;
+                
+                const osc = audioContext.createOscillator();
+                const gain = audioContext.createGain();
+                
+                osc.type = 'sine';
+                osc.frequency.value = notes[Math.floor(Math.random() * notes.length)];
+                
+                osc.connect(gain);
+                gain.connect(audioContext.destination);
+                
+                gain.gain.setValueAtTime(0, time);
+                gain.gain.linearRampToValueAtTime(0.05, time + 0.5);
+                gain.gain.linearRampToValueAtTime(0, time + 3);
+                
+                osc.start(time);
+                osc.stop(time + 3);
+                
+                time += 2;
+                setTimeout(playNote, 2000);
+            }
+            
+            playNote();
+        }
+        
+        function playSound(type) {
+            if (!audioContext || !audioEnabled) return;
+            
+            const osc = audioContext.createOscillator();
+            const gain = audioContext.createGain();
+            osc.connect(gain);
+            gain.connect(audioContext.destination);
+            
+            const now = audioContext.currentTime;
+            
+            if (type === 'jump') {
+                osc.frequency.value = 400;
+                gain.gain.setValueAtTime(0.3, now);
+                gain.gain.exponentialRampToValueAtTime(0.01, now + 0.1);
+                osc.start(now);
+                osc.stop(now + 0.1);
+            } else if (type === 'correct') {
+                osc.frequency.value = 600;
+                gain.gain.setValueAtTime(0.2, now);
+                gain.gain.exponentialRampToValueAtTime(0.01, now + 0.3);
+                osc.start(now);
+                osc.stop(now + 0.3);
+            } else if (type === 'wrong') {
+                osc.frequency.value = 150;
+                gain.gain.setValueAtTime(0.2, now);
+                gain.gain.exponentialRampToValueAtTime(0.01, now + 0.3);
+                osc.start(now);
+                osc.stop(now + 0.3);
+            }
+        }
+        
+        function initThree() {
+            scene = new THREE.Scene();
+            scene.background = new THREE.Color(0x000510);
+            scene.fog = new THREE.Fog(0x000510, 10, 50);
+            
+            camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.1, 1000);
+            camera.position.set(0, 3, 5);
+            camera.lookAt(0, 1, 0);
+            
+            renderer = new THREE.WebGLRenderer({ canvas: document.getElementById('gameCanvas'), antialias: true });
+            renderer.setSize(window.innerWidth, window.innerHeight);
+            
+            const ambientLight = new THREE.AmbientLight(0x404040, 0.3);
+            scene.add(ambientLight);
+            
+            const colors = [0x00ffff, 0xff00ff, 0x00ff00, 0xffff00];
+            for (let i = 0; i < 4; i++) {
+                const light = new THREE.PointLight(colors[i], 2, 20);
+                light.position.set((i % 2 === 0 ? -6 : 6), 3, -i * 10);
+                scene.add(light);
+                lights.push({ light, offset: i * Math.PI / 2 });
+            }
+            
+            const groundGeometry = new THREE.PlaneGeometry(8, 100);
+            const groundMaterial = new THREE.MeshBasicMaterial({ 
+                color: 0x001020,
+                transparent: true,
+                opacity: 0.8
+            });
+            ground = new THREE.Mesh(groundGeometry, groundMaterial);
+            ground.rotation.x = -Math.PI / 2;
+            scene.add(ground);
+            
+            for (let i = 0; i < 100; i++) {
+                const lineGeom = new THREE.BoxGeometry(0.05, 0.02, 1);
+                const lineMat = new THREE.MeshBasicMaterial({ color: 0x00ffff });
+                const line = new THREE.Mesh(lineGeom, lineMat);
+                line.position.set(-2, 0.01, -i);
+                scene.add(line);
+                
+                const line2 = line.clone();
+                line2.position.set(2, 0.01, -i);
+                scene.add(line2);
+            }
+            
+            createBuilding('HASTANE 🏥', -7, -10, 0xff00ff);
+            createBuilding('BEBEK MARKET 👶', 7, -25, 0x00ffff);
+            createBuilding('DOĞUMHANE 🤰', -7, -40, 0xff0080);
+            
+            createPlayer();
+            
+            window.addEventListener('resize', () => {
+                camera.aspect = window.innerWidth / window.innerHeight;
+                camera.updateProjectionMatrix();
+                renderer.setSize(window.innerWidth, window.innerHeight);
+            });
+        }
+        
+        function createBuilding(text, x, z, color) {
+            const group = new THREE.Group();
+            
+            const buildingGeom = new THREE.BoxGeometry(3, 4, 2.5);
+            const buildingMat = new THREE.MeshLambertMaterial({ 
+                color: 0x001020,
+                emissive: color,
+                emissiveIntensity: 0.2
+            });
+            const building = new THREE.Mesh(buildingGeom, buildingMat);
+            building.position.y = 2;
+            group.add(building);
+            
+            const canvas = document.createElement('canvas');
+            const context = canvas.getContext('2d');
+            canvas.width = 512;
+            canvas.height = 128;
+            
+            context.fillStyle = '#000';
+            context.fillRect(0, 0, canvas.width, canvas.height);
+            context.font = 'bold 40px Arial';
+            context.fillStyle = `#${color.toString(16).padStart(6, '0')}`;
+            context.shadowColor = context.fillStyle;
+            context.shadowBlur = 20;
+            context.textAlign = 'center';
+            context.fillText(text, 256, 64);
+            
+            const texture = new THREE.CanvasTexture(canvas);
+            const signGeom = new THREE.PlaneGeometry(2.5, 0.6);
+            const signMat = new THREE.MeshBasicMaterial({ map: texture, transparent: true });
+            const sign = new THREE.Mesh(signGeom, signMat);
+            sign.position.set(0, 4.5, 1.3);
+            group.add(sign);
+            
+            group.position.set(x, 0, z);
+            group.userData = { side: x < 0 ? 'left' : 'right', color };
+            scene.add(group);
+            buildings.push(group);
+        }
+        
+        function createPlayer() {
+            const group = new THREE.Group();
+            
+            const dressGeom = new THREE.CylinderGeometry(0.5, 0.35, 0.9, 16);
+            const dressMat = new THREE.MeshLambertMaterial({ 
+                color: 0xff00ff,
+                emissive: 0xff00ff,
+                emissiveIntensity: 0.3
+            });
+            const dress = new THREE.Mesh(dressGeom, dressMat);
+            dress.position.y = 1.3;
+            group.add(dress);
+            
+            const bellyGeom = new THREE.SphereGeometry(0.6, 20, 20);
+            const bellyMat = new THREE.MeshLambertMaterial({ 
+                color: 0x00ffff,
+                emissive: 0x00ffff,
+                emissiveIntensity: 0.5
+            });
+            const belly = new THREE.Mesh(bellyGeom, bellyMat);
+            belly.position.set(0, 1.75, 0.25);
+            belly.scale.set(1, 0.95, 1.1);
+            group.add(belly);
+            
+            const skinMat = new THREE.MeshLambertMaterial({ color: 0xffcc99 });
+            
+            const legGeom = new THREE.CylinderGeometry(0.12, 0.1, 1, 12);
+            const leftLeg = new THREE.Mesh(legGeom, skinMat);
+            leftLeg.position.set(-0.15, 0.5, 0);
+            group.add(leftLeg);
+            
+            const rightLeg = leftLeg.clone();
+            rightLeg.position.x = 0.15;
+            group.add(rightLeg);
+            
+            const headGeom = new THREE.SphereGeometry(0.35, 20, 20);
+            const head = new THREE.Mesh(headGeom, skinMat);
+            head.position.y = 2.8;
+            group.add(head);
+            
+            const hairGeom = new THREE.SphereGeometry(0.37, 20, 20);
+            const hairMat = new THREE.MeshLambertMaterial({ 
+                color: 0x00ffff,
+                emissive: 0x00ffff,
+                emissiveIntensity: 0.3
+            });
+            const hair = new THREE.Mesh(hairGeom, hairMat);
+            hair.position.set(0, 2.95, -0.05);
+            group.add(hair);
+            
+            const eyeGeom = new THREE.SphereGeometry(0.06, 8, 8);
+            const eyeMat = new THREE.MeshBasicMaterial({ color: 0x00ffff });
+            
+            const leftEye = new THREE.Mesh(eyeGeom, eyeMat);
+            leftEye.position.set(-0.12, 2.85, 0.3);
+            group.add(leftEye);
+            
+            const rightEye = leftEye.clone();
+            rightEye.position.x = 0.12;
+            group.add(rightEye);
+            
+            player = group;
+            player.position.set(0, 0, 2);
+            player.rotation.y = Math.PI + Math.PI / 4;
+            player.scale.set(0.6, 0.6, 0.6);
+            scene.add(player);
+        }
+        
+        function createObstacle(lane) {
+            const colors = [0x00ffff, 0xff00ff, 0x00ff00, 0xffff00];
+            const color = colors[Math.floor(Math.random() * colors.length)];
+            
+            const coneGeom = new THREE.ConeGeometry(0.3, 1, 8);
+            const coneMat = new THREE.MeshLambertMaterial({ 
+                color: color,
+                emissive: color,
+                emissiveIntensity: 0.5
+            });
+            const obstacle = new THREE.Mesh(coneGeom, coneMat);
+            obstacle.position.y = 0.5;
+            obstacle.position.x = lane * 2;
+            obstacle.position.z = -20;
+            obstacle.scale.set(1.3, 1.3, 1.3);
+            obstacle.userData = { lane, color };
+            scene.add(obstacle);
+            obstacles.push(obstacle);
+            
+            recentObstacleLanes.push(lane);
+            if (recentObstacleLanes.length > 3) {
+                recentObstacleLanes.shift();
+            }
+        }
+        
+        function update() {
+            if (gameState !== 'playing') return;
+            
+            distance += speed * 10;
+            score += Math.floor(speed * 2);
+            document.getElementById('score').textContent = `SKOR: ${score} | ${Math.floor(distance)}m`;
+            
+            if (distance % 500 < speed * 10) {
+                speed += 0.005;
+                obstacleSpawnRate = Math.max(20, obstacleSpawnRate - 2);
+            }
+            
+            const targetX = currentLane * 2;
+            player.position.x += (targetX - player.position.x) * 0.15;
+            
+            if (isJumping) {
+                player.position.y += jumpVelocity;
+                jumpVelocity -= 0.02;
+                
+                if (player.position.y <= 0) {
+                    player.position.y = 0;
+                    isJumping = false;
+                    jumpVelocity = 0;
+                }
+            }
+            
+            player.rotation.y = Math.PI + Math.PI / 4 + Math.sin(Date.now() * 0.005) * 0.05;
+            
+            lights.forEach(({ light, offset }) => {
+                light.intensity = 2 + Math.sin(Date.now() * 0.003 + offset) * 0.5;
+            });
+            
+            const currentSpawnRate = distance < 200 ? obstacleSpawnRate * 2 : obstacleSpawnRate;
+            
+            if (Math.random() < 1 / currentSpawnRate && (obstacles.length === 0 || obstacles[obstacles.length - 1].position.z > -15)) {
+                const allLanes = [-1, 0, 1];
+                const availableLanes = allLanes.filter(lane => {
+                    const recentCount = recentObstacleLanes.filter(l => l === lane).length;
+                    return recentCount < 2;
+                });
+                
+                if (availableLanes.length > 1) {
+                    const lane = availableLanes[Math.floor(Math.random() * availableLanes.length)];
+                    createObstacle(lane);
+                }
+            }
+            
+            for (let i = obstacles.length - 1; i >= 0; i--) {
+                obstacles[i].position.z += speed;
+                obstacles[i].rotation.y += 0.05;
+                
+                if (!isJumping && obstacles[i].position.z > 1.5 && obstacles[i].position.z < 2.5) {
+                    if (Math.abs(obstacles[i].userData.lane - currentLane) < 0.5) {
+                        lives--;
+                        updateLives();
+                        playSound('wrong');
+                        
+                        scene.remove(obstacles[i]);
+                        obstacles.splice(i, 1);
+                        
+                        if (lives <= 0) {
+                            if (!usedJoker) {
+                                showJokerScreen();
+                            } else {
+                                endGame();
+                            }
+                        }
+                        continue;
+                    }
+                }
+                
+                if (obstacles[i].position.z > 5) {
+                    scene.remove(obstacles[i]);
+                    obstacles.splice(i, 1);
+                }
+            }
+            
+            for (let i = buildings.length - 1; i >= 0; i--) {
+                buildings[i].position.z += speed;
+                
+                if (buildings[i].position.z > 10) {
+                    const oldBuilding = buildings[i];
+                    scene.remove(oldBuilding);
+                    buildings.splice(i, 1);
+                    
+                    const texts = [
+                        { t: 'HASTANE 🏥', c: 0xff00ff },
+                        { t: 'BEBEK SHOP 👶', c: 0x00ffff },
+                        { t: 'DOĞUMHANE 🤰', c: 0xff0080 }
+                    ];
+                    const random = texts[Math.floor(Math.random() * texts.length)];
+                    const side = oldBuilding.userData.side === 'left' ? 7 : -7;
+                    createBuilding(random.t, side, -100, random.c);
+                }
+            }
+            
+            if (distance - lastQuizDistance >= 2000) {
+                lastQuizDistance = distance;
+                showQuiz(false);
+            }
+            
+            camera.position.z = player.position.z + 5;
+        }
+        
+        function moveLane(direction) {
+            if (gameState !== 'playing') return;
+            currentLane = Math.max(-1, Math.min(1, currentLane + direction));
+        }
+        
+        function jump() {
+            if (gameState !== 'playing' || isJumping) return;
+            isJumping = true;
+            jumpVelocity = 0.25;
+            playSound('jump');
+        }
+        
+        function updateLives() {
+            const hearts = ['❤️', '❤️', '❤️'];
+            document.getElementById('lives').textContent = hearts.slice(0, lives).join('');
+        }
+        
+        function showJokerScreen() {
+            gameState = 'joker';
+            const messages = [
+                "Bebeğin de senin kadar yorgun! 😴 Ama merak etme, bir şansın daha var!",
+                "Ayy! Sanki doğum sancısı gibi ama değil! 😅 Joker soruyla tekrar ayağa kalk!"
+            ];
+            document.getElementById('jokerMessage').textContent = messages[Math.floor(Math.random() * messages.length)];
+            document.getElementById('jokerOverlay').style.display = 'flex';
+        }
+        
+        function tryJoker() {
+            document.getElementById('jokerOverlay').style.display = 'none';
+            usedJoker = true;
+            showQuiz(true);
+        }
+        
+        function declineJoker() {
+            document.getElementById('jokerOverlay').style.display = 'none';
+            endGame();
+        }
+        
+        function showQuiz(isJoker = false) {
+            gameState = 'quiz';
+            isJokerQuestion = isJoker;
+            
+            const unusedQuestions = quizQuestions.filter(q => q !== currentQuiz);
+            currentQuiz = unusedQuestions[Math.floor(Math.random() * unusedQuestions.length)];
+            
+            document.getElementById('quizTitle').textContent = isJoker ? '⚡ SON ŞANSIN!' : '📚 BILGI SORUSU';
+            document.getElementById('quizQuestion').textContent = currentQuiz.q;
+            document.getElementById('quizOverlay').style.display = 'flex';
+        }
+        
+        function answerQuiz(answer) {
+            document.getElementById('quizOverlay').style.display = 'none';
+            
+            const correct = answer === currentQuiz.a;
+            const feedbackTitle = document.getElementById('feedbackTitle');
+            const feedbackText = document.getElementById('feedbackText');
+            const feedback = document.getElementById('feedback');
+            
+            if (correct) {
+                playSound('correct');
+                feedbackTitle.textContent = '✅ DOĞRU!';
+                feedbackTitle.style.color = '#0f0';
+                feedbackTitle.style.textShadow = '0 0 20px #0f0';
+                feedbackText.textContent = currentQuiz.ex;
+                score += isJokerQuestion ? 200 : 100;
+                correctStreak++;
+                
+                if (isJokerQuestion) {
+                    feedbackText.textContent += ' 💪 Canın yenilendi!';
+                    lives = 3;
+                    updateLives();
+                }
+            } else {
+                playSound('wrong');
+                feedbackTitle.textContent = '❌ YANLIŞ';
+                feedbackTitle.style.color = '#f00';
+                feedbackTitle.style.textShadow = '0 0 20px #f00';
+                feedbackText.textContent = 'Doğru: ' + (currentQuiz.a ? 'DOĞRU' : 'YANLIŞ') + '. ' + currentQuiz.ex;
+                correctStreak = 0;
+                
+                if (isJokerQuestion) {
+                    feedbackText.textContent += ' 😢 Oyun bitti!';
+                    setTimeout(() => {
+                        feedback.style.display = 'none';
+                        endGame();
+                    }, 3000);
+                    return;
+                }
+            }
+            
+            feedback.style.display = 'block';
+        }
+        
+        function continueGame() {
+            document.getElementById('feedback').style.display = 'none';
+            isJokerQuestion = false;
+            gameState = 'playing';
+        }
+        
+        async function endGame() {
+            gameState = 'gameover';
+            document.getElementById('finalScore').textContent = `SKOR: ${score} | MESAFE: ${Math.floor(distance)}m`;
+            
+            try {
+                await window.storage.set(`score_${nickname}_${Date.now()}`, JSON.stringify({
+                    nickname: nickname,
+                    score: score,
+                    distance: Math.floor(distance),
+                    date: new Date().toISOString()
+                }), true);
+            } catch (e) {
+                console.error('Skor kaydedilemedi:', e);
+            }
+            
+            await loadLeaderboard();
+            document.getElementById('gameOver').style.display = 'flex';
+        }
+        
+        async function loadLeaderboard() {
+            try {
+                const result = await window.storage.list('score_', true);
+                if (!result || !result.keys) {
+                    document.getElementById('leaderboardList').innerHTML = '<p style="color: #0ff; padding: 10px;">Henüz skor yok! 🌟</p>';
+                    return;
+                }
+                
+                const scores = [];
+                for (const key of result.keys) {
+                    try {
+                        const data = await window.storage.get(key, true);
+                        if (data && data.value) {
+                            scores.push(JSON.parse(data.value));
+                        }
+                    } catch (e) {}
+                }
+                
+                scores.sort((a, b) => b.score - a.score);
+                const userRank = scores.findIndex(s => s.nickname === nickname && s.score === score) + 1;
+                const top10 = scores.slice(0, 10);
+                
+                const list = document.getElementById('leaderboardList');
+                list.innerHTML = top10.map((s, i) => {
+                    const isUser = s.nickname === nickname && s.score === score && i === userRank - 1;
+                    const medal = i === 0 ? '🥇' : i === 1 ? '🥈' : i === 2 ? '🥉' : `${i + 1}.`;
+                    
+                    let style = '';
+                    if (isUser) {
+                        style = 'background: linear-gradient(135deg, #0ff, #f0f); color: #000; font-weight: bold; border: 2px solid #ff0;';
+                    } else if (i === 0) {
+                        style = 'background: rgba(255,215,0,0.2); border: 1px solid #ffd700;';
+                    } else if (i === 1) {
+                        style = 'background: rgba(192,192,192,0.2); border: 1px solid #c0c0c0;';
+                    } else if (i === 2) {
+                        style = 'background: rgba(205,127,50,0.2); border: 1px solid #cd7f32;';
+                    }
+                    
+                    return `<div class="leaderboard-item" style="${style}">
+                        <span>${medal} ${s.nickname}</span>
+                        <span>${s.score} PNT</span>
+                    </div>`;
+                }).join('');
+                
+                if (userRank > 10) {
+                    list.innerHTML += `<div style="margin-top: 15px; padding: 10px; background: rgba(0,255,255,0.2); border: 1px solid #0ff; border-radius: 5px; text-align: center; color: #0ff;">
+                        <strong>SIRA: ${userRank}. 🎯</strong>
+                    </div>`;
+                }
+                
+            } catch (e) {
+                document.getElementById('leaderboardList').innerHTML = '<p style="color: #f00;">Hata</p>';
+            }
+        }
+        
+        function startGame() {
+            const input = document.getElementById('nicknameInput').value.trim();
+            if (!input) {
+                alert('RUMUZ GİR!');
+                return;
+            }
+            
+            nickname = input;
+            document.getElementById('menu').style.display = 'none';
+            gameState = 'playing';
+            score = 0;
+            distance = 0;
+            speed = 0.15;
+            currentLane = 0;
+            isJumping = false;
+            lastQuizDistance = 0;
+            correctStreak = 0;
+            obstacleSpawnRate = 40;
+            lives = 3;
+            usedJoker = false;
+            recentObstacleLanes = [];
+            updateLives();
+            
+            obstacles.forEach(obs => scene.remove(obs));
+            obstacles = [];
+            
+            player.position.set(0, 0, 2);
+            
+            if (!audioContext) initAudio();
+        }
+        
+        function restartGame() {
+            document.getElementById('gameOver').style.display = 'none';
+            startGame();
+        }
+        
+        function toggleAudio() {
+            audioEnabled = !audioEnabled;
+            document.getElementById('audioToggle').textContent = audioEnabled ? '🔊' : '🔇';
+            if (audioEnabled && !audioContext) initAudio();
+        }
+        
+        function animate() {
+            requestAnimationFrame(animate);
+            update();
+            renderer.render(scene, camera);
+        }
+        
+        document.getElementById('startBtn').addEventListener('click', startGame);
+        document.getElementById('restartBtn').addEventListener('click', restartGame);
+        document.getElementById('trueBtn').addEventListener('click', () => answerQuiz(true));
+        document.getElementById('falseBtn').addEventListener('click', () => answerQuiz(false));
+        document.getElementById('continueBtn').addEventListener('click', continueGame);
+        document.getElementById('tryJokerBtn').addEventListener('click', tryJoker);
+        document.getElementById('endGameBtn').addEventListener('click', declineJoker);
+        document.getElementById('audioToggle').addEventListener('click', toggleAudio);
+        
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'ArrowLeft') moveLane(-1);
+            if (e.key === 'ArrowRight') moveLane(1);
+            if (e.key === ' ') { e.preventDefault(); jump(); }
+        });
+        
+        document.addEventListener('touchstart', (e) => {
+            touchStartX = e.touches[0].clientX;
+            touchStartY = e.touches[0].clientY;
+        });
+        
+        document.addEventListener('touchend', (e) => {
+            const touchEndX = e.changedTouches[0].clientX;
+            const touchEndY = e.changedTouches[0].clientY;
+            const deltaX = touchEndX - touchStartX;
+            const deltaY = touchEndY - touchStartY;
+            
+            if (Math.abs(deltaX) > Math.abs(deltaY)) {
+                if (deltaX > 50) moveLane(1);
+                else if (deltaX < -50) moveLane(-1);
+            } else {
+                if (deltaY < -50) jump();
+            }
+        });
+        
+        document.getElementById('nicknameInput').addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') startGame();
+        });
+        
+        initThree();
+        animate();
+    </script>
+</body>
+</html>
